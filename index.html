@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Grid - May 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #38bdf8;
+            --border-color: #334155;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --absent-bg: rgba(239, 68, 68, 0.05);
+            --present-manual: #8b5cf6;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-primary); padding: 1.5rem; overflow-x: hidden; }
+
+        .header { margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; }
+        h1 { font-size: 1.8rem; background: linear-gradient(to right, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .grid-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: auto;
+            max-height: calc(100vh - 150px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        table { border-collapse: separate; border-spacing: 0; width: 100%; }
+        
+        th, td { 
+            padding: 12px; 
+            border-right: 1px solid var(--border-color); 
+            border-bottom: 1px solid var(--border-color);
+            min-width: 140px;
+            text-align: center;
+        }
+
+        thead th {
+            position: sticky; top: 0; background: #1e293b; z-index: 10;
+            color: var(--text-secondary); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;
+        }
+
+        th:first-child, td:first-child {
+            position: sticky; left: 0; background: #1e293b; z-index: 11;
+            min-width: 160px; text-align: left; font-weight: 600; color: var(--text-primary);
+        }
+
+        thead th:first-child { z-index: 12; }
+
+        .total-col {
+            position: sticky; right: 0; background: #0f172a !important; z-index: 11;
+            min-width: 120px; font-weight: 700; color: var(--accent-color);
+            border-left: 2px solid var(--accent-color);
+            text-align: center;
+        }
+        thead th.total-col { z-index: 12; }
+
+        .cell-content { font-size: 0.8rem; line-height: 1.4; }
+        .time-label { color: var(--text-secondary); font-size: 0.7rem; display: block; }
+        .duration { color: var(--accent-color); font-weight: 600; margin-top: 4px; display: block; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 2px; }
+        
+        .status-absent { background: var(--absent-bg); color: var(--danger); font-weight: 500; font-size: 0.75rem; }
+        .status-manual { color: var(--present-manual); font-weight: 700; font-size: 1rem; }
+
+        .grid-container::-webkit-scrollbar { height: 10px; width: 10px; }
+        .grid-container::-webkit-scrollbar-track { background: var(--bg-color); }
+        .grid-container::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 5px; }
+        .grid-container::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>Attendance Grid - May 2026</h1>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">Detailed grid with your manual corrections</p>
+        </div>
+    </div>
+
+    <div class="grid-container" id="grid-container"></div>
+
+    <script>
+        const data = {
+    "dates": [
+        "2026-05-01",
+        "2026-05-02",
+        "2026-05-03",
+        "2026-05-04",
+        "2026-05-05",
+        "2026-05-06",
+        "2026-05-07",
+        "2026-05-08",
+        "2026-05-09",
+        "2026-05-10",
+        "2026-05-11",
+        "2026-05-12"
+    ],
+    "employees": {
+        "Priyanshi": {
+            "2026-05-01": {
+                "type": "times",
+                "in": "20:59:24",
+                "out": "20:59:24",
+                "duration": "0m",
+                "status": "P"
+            },
+            "2026-05-02": {
+                "type": "times",
+                "in": "10:50:28",
+                "out": "21:14:07",
+                "duration": "10h 23m",
+                "status": "P"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "times",
+                "in": "10:50:54",
+                "out": "21:35:45",
+                "duration": "10h 44m",
+                "status": "P"
+            },
+            "2026-05-05": {
+                "type": "times",
+                "in": "10:53:10",
+                "out": "20:48:31",
+                "duration": "9h 55m",
+                "status": "P"
+            },
+            "2026-05-06": {
+                "type": "times",
+                "in": "10:52:06",
+                "out": "20:58:26",
+                "duration": "10h 6m",
+                "status": "P"
+            },
+            "2026-05-07": {
+                "type": "times",
+                "in": "10:52:33",
+                "out": "21:04:43",
+                "duration": "10h 12m",
+                "status": "P"
+            },
+            "2026-05-08": {
+                "type": "times",
+                "in": "10:53:02",
+                "out": "21:07:10",
+                "duration": "10h 14m",
+                "status": "P"
+            },
+            "2026-05-09": {
+                "type": "times",
+                "in": "10:51:52",
+                "out": "21:37:36",
+                "duration": "10h 45m",
+                "status": "P"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "times",
+                "in": "10:56:00",
+                "out": "21:28:14",
+                "duration": "10h 32m",
+                "status": "P"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "10:50:58",
+                "out": "10:51:01",
+                "duration": "0h 0m",
+                "status": "P"
+            }
+        },
+        "Mansi": {
+            "2026-05-01": {
+                "type": "times",
+                "in": "10:46:10",
+                "out": "20:32:33",
+                "duration": "9h 46m",
+                "status": "P"
+            },
+            "2026-05-02": {
+                "type": "times",
+                "in": "10:48:31",
+                "out": "20:43:46",
+                "duration": "9h 55m",
+                "status": "P"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "times",
+                "in": "10:44:50",
+                "out": "20:30:43",
+                "duration": "9h 45m",
+                "status": "P"
+            },
+            "2026-05-05": {
+                "type": "times",
+                "in": "10:47:07",
+                "out": "20:31:57",
+                "duration": "9h 44m",
+                "status": "P"
+            },
+            "2026-05-06": {
+                "type": "times",
+                "in": "10:42:49",
+                "out": "20:34:04",
+                "duration": "9h 51m",
+                "status": "P"
+            },
+            "2026-05-07": {
+                "type": "times",
+                "in": "10:39:16",
+                "out": "20:36:35",
+                "duration": "9h 57m",
+                "status": "P"
+            },
+            "2026-05-08": {
+                "type": "times",
+                "in": "10:37:28",
+                "out": "20:39:48",
+                "duration": "10h 2m",
+                "status": "P"
+            },
+            "2026-05-09": {
+                "type": "times",
+                "in": "10:49:35",
+                "out": "20:55:11",
+                "duration": "10h 5m",
+                "status": "P"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "times",
+                "in": "10:58:06",
+                "out": "20:31:30",
+                "duration": "9h 33m",
+                "status": "P"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "10:43:09",
+                "out": "10:43:09",
+                "duration": "0m",
+                "status": "P"
+            }
+        },
+        "Anjali Sales": {
+            "2026-05-01": {
+                "type": "times",
+                "in": "10:44:09",
+                "out": "20:49:10",
+                "duration": "10h 5m",
+                "status": "P"
+            },
+            "2026-05-02": {
+                "type": "times",
+                "in": "10:48:56",
+                "out": "21:01:12",
+                "duration": "10h 12m",
+                "status": "P"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "times",
+                "in": "10:47:26",
+                "out": "20:53:01",
+                "duration": "10h 5m",
+                "status": "P"
+            },
+            "2026-05-05": {
+                "type": "times",
+                "in": "10:49:14",
+                "out": "20:41:49",
+                "duration": "9h 52m",
+                "status": "P"
+            },
+            "2026-05-06": {
+                "type": "times",
+                "in": "10:43:15",
+                "out": "20:48:18",
+                "duration": "10h 5m",
+                "status": "P"
+            },
+            "2026-05-07": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-08": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-09": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "11:48:34",
+                "out": "11:48:34",
+                "duration": "0m",
+                "status": "P"
+            }
+        },
+        "Anjali": {
+            "2026-05-01": {
+                "type": "times",
+                "in": "10:56:32",
+                "out": "20:41:21",
+                "duration": "9h 44m",
+                "status": "P"
+            },
+            "2026-05-02": {
+                "type": "times",
+                "in": "10:55:18",
+                "out": "20:35:00",
+                "duration": "9h 39m",
+                "status": "P"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-05": {
+                "type": "times",
+                "in": "11:13:40",
+                "out": "20:42:04",
+                "duration": "9h 28m",
+                "status": "P"
+            },
+            "2026-05-06": {
+                "type": "times",
+                "in": "10:52:46",
+                "out": "20:34:45",
+                "duration": "9h 41m",
+                "status": "P"
+            },
+            "2026-05-07": {
+                "type": "times",
+                "in": "10:56:17",
+                "out": "20:44:41",
+                "duration": "9h 48m",
+                "status": "P"
+            },
+            "2026-05-08": {
+                "type": "times",
+                "in": "10:55:53",
+                "out": "20:43:59",
+                "duration": "9h 48m",
+                "status": "P"
+            },
+            "2026-05-09": {
+                "type": "times",
+                "in": "10:55:31",
+                "out": "10:55:31",
+                "duration": "0m",
+                "status": "P"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-12": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            }
+        },
+        "Sachi": {
+            "2026-05-01": {
+                "type": "times",
+                "in": "10:43:55",
+                "out": "20:49:39",
+                "duration": "10h 5m",
+                "status": "P"
+            },
+            "2026-05-02": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "times",
+                "in": "10:56:59",
+                "out": "20:53:28",
+                "duration": "9h 56m",
+                "status": "P"
+            },
+            "2026-05-05": {
+                "type": "times",
+                "in": "10:47:45",
+                "out": "18:04:52",
+                "duration": "7h 17m",
+                "status": "P"
+            },
+            "2026-05-06": {
+                "type": "times",
+                "in": "10:43:02",
+                "out": "20:49:41",
+                "duration": "10h 6m",
+                "status": "P"
+            },
+            "2026-05-07": {
+                "type": "times",
+                "in": "10:41:34",
+                "out": "20:53:14",
+                "duration": "10h 11m",
+                "status": "P"
+            },
+            "2026-05-08": {
+                "type": "times",
+                "in": "10:51:39",
+                "out": "20:54:19",
+                "duration": "10h 2m",
+                "status": "P"
+            },
+            "2026-05-09": {
+                "type": "times",
+                "in": "10:49:48",
+                "out": "10:49:48",
+                "duration": "0m",
+                "status": "P"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "times",
+                "in": "10:58:15",
+                "out": "21:07:34",
+                "duration": "10h 9m",
+                "status": "P"
+            },
+            "2026-05-12": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            }
+        },
+        "Sapna": {
+            "2026-05-01": {
+                "type": "times",
+                "in": "11:09:03",
+                "out": "20:49:27",
+                "duration": "9h 40m",
+                "status": "P"
+            },
+            "2026-05-02": {
+                "type": "times",
+                "in": "10:49:07",
+                "out": "21:01:40",
+                "duration": "10h 12m",
+                "status": "P"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "times",
+                "in": "10:45:04",
+                "out": "20:53:13",
+                "duration": "10h 8m",
+                "status": "P"
+            },
+            "2026-05-05": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-06": {
+                "type": "times",
+                "in": "10:43:24",
+                "out": "20:48:30",
+                "duration": "10h 5m",
+                "status": "P"
+            },
+            "2026-05-07": {
+                "type": "times",
+                "in": "10:55:17",
+                "out": "20:53:01",
+                "duration": "9h 57m",
+                "status": "P"
+            },
+            "2026-05-08": {
+                "type": "times",
+                "in": "10:42:28",
+                "out": "20:54:53",
+                "duration": "10h 12m",
+                "status": "P"
+            },
+            "2026-05-09": {
+                "type": "times",
+                "in": "10:51:19",
+                "out": "21:32:01",
+                "duration": "10h 40m",
+                "status": "P"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "times",
+                "in": "10:57:55",
+                "out": "21:07:47",
+                "duration": "10h 9m",
+                "status": "P"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "12:41:24",
+                "out": "12:41:24",
+                "duration": "0m",
+                "status": "P"
+            }
+        },
+        "Hariom": {
+            "2026-05-01": {
+                "type": "times",
+                "in": "10:43:43",
+                "out": "20:59:53",
+                "duration": "10h 16m",
+                "status": "P"
+            },
+            "2026-05-02": {
+                "type": "times",
+                "in": "10:48:46",
+                "out": "21:12:57",
+                "duration": "10h 24m",
+                "status": "P"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-05": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-06": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-07": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-08": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-09": {
+                "type": "times",
+                "in": "10:51:02",
+                "out": "21:36:59",
+                "duration": "10h 45m",
+                "status": "P"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "times",
+                "in": "10:58:38",
+                "out": "21:22:25",
+                "duration": "10h 23m",
+                "status": "P"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "10:47:05",
+                "out": "10:47:05",
+                "duration": "0m",
+                "status": "P"
+            }
+        },
+        "Saurabh": {
+            "2026-05-01": {
+                "type": "times",
+                "in": "10:44:27",
+                "out": "20:59:36",
+                "duration": "10h 15m",
+                "status": "P"
+            },
+            "2026-05-02": {
+                "type": "times",
+                "in": "10:49:27",
+                "out": "10:49:27",
+                "duration": "0m",
+                "status": "P"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "times",
+                "in": "10:51:39",
+                "out": "21:35:00",
+                "duration": "10h 43m",
+                "status": "P"
+            },
+            "2026-05-05": {
+                "type": "times",
+                "in": "10:53:25",
+                "out": "20:42:47",
+                "duration": "9h 49m",
+                "status": "P"
+            },
+            "2026-05-06": {
+                "type": "times",
+                "in": "10:43:46",
+                "out": "20:58:50",
+                "duration": "10h 15m",
+                "status": "P"
+            },
+            "2026-05-07": {
+                "type": "times",
+                "in": "10:39:34",
+                "out": "21:04:58",
+                "duration": "10h 25m",
+                "status": "P"
+            },
+            "2026-05-08": {
+                "type": "times",
+                "in": "10:37:44",
+                "out": "21:10:40",
+                "duration": "10h 32m",
+                "status": "P"
+            },
+            "2026-05-09": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "times",
+                "in": "21:21:22",
+                "out": "21:21:22",
+                "duration": "0m",
+                "status": "P"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "10:43:40",
+                "out": "10:43:40",
+                "duration": "0m",
+                "status": "P"
+            }
+        },
+        "Vikki": {
+            "2026-05-01": {
+                "type": "times",
+                "in": "10:44:43",
+                "out": "20:49:52",
+                "duration": "10h 5m",
+                "status": "P"
+            },
+            "2026-05-02": {
+                "type": "times",
+                "in": "10:55:30",
+                "out": "21:13:08",
+                "duration": "10h 17m",
+                "status": "P"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "times",
+                "in": "10:46:08",
+                "out": "21:34:07",
+                "duration": "10h 47m",
+                "status": "P"
+            },
+            "2026-05-05": {
+                "type": "times",
+                "in": "12:10:37",
+                "out": "20:48:59",
+                "duration": "8h 38m",
+                "status": "P"
+            },
+            "2026-05-06": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-07": {
+                "type": "times",
+                "in": "10:40:35",
+                "out": "10:40:35",
+                "duration": "0m",
+                "status": "P"
+            },
+            "2026-05-08": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-09": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "times",
+                "in": "10:58:48",
+                "out": "21:28:29",
+                "duration": "10h 29m",
+                "status": "P"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "10:44:28",
+                "out": "10:44:28",
+                "duration": "0m",
+                "status": "P"
+            }
+        },
+        "Rohit": {
+            "2026-05-01": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-02": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-05": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-06": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-07": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-08": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-09": {
+                "type": "times",
+                "in": "10:52:12",
+                "out": "21:34:40",
+                "duration": "10h 42m",
+                "status": "P"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "times",
+                "in": "21:08:02",
+                "out": "21:08:02",
+                "duration": "0m",
+                "status": "P"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "10:44:10",
+                "out": "10:44:10",
+                "duration": "0m",
+                "status": "P"
+            }
+        },
+        "Jyoti Rawat": {
+            "2026-05-01": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-02": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-05": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-06": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-07": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-08": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-09": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-12": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            }
+        },
+        "Mamta Bath": {
+            "2026-05-01": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-02": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-05": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-06": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-07": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-08": {
+                "type": "times",
+                "in": "13:09:59",
+                "out": "13:10:25",
+                "duration": "0h 0m",
+                "status": "P"
+            },
+            "2026-05-09": {
+                "type": "times",
+                "in": "11:07:28",
+                "out": "11:07:28",
+                "duration": "0m",
+                "status": "P"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "times",
+                "in": "13:18:39",
+                "out": "13:29:46",
+                "duration": "0h 11m",
+                "status": "P"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "12:39:39",
+                "out": "12:55:36",
+                "duration": "0h 15m",
+                "status": "P"
+            }
+        },
+        "Madhu": {
+            "2026-05-01": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-02": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-03": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-04": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-05": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-06": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-07": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-08": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-09": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-10": {
+                "type": "status",
+                "value": "SUNDAY",
+                "status": "P"
+            },
+            "2026-05-11": {
+                "type": "status",
+                "value": "ABSENT",
+                "status": "A"
+            },
+            "2026-05-12": {
+                "type": "times",
+                "in": "12:31:18",
+                "out": "12:31:18",
+                "duration": "0m",
+                "status": "P"
+            }
+        }
+    },
+    "monthly_totals": {
+        "Priyanshi": {
+            "time": "82h 54m",
+            "absent": 0
+        },
+        "Mansi": {
+            "time": "88h 42m",
+            "absent": 0
+        },
+        "Anjali Sales": {
+            "time": "50h 20m",
+            "absent": 4
+        },
+        "Anjali": {
+            "time": "58h 11m",
+            "absent": 3
+        },
+        "Sachi": {
+            "time": "67h 49m",
+            "absent": 2
+        },
+        "Sapna": {
+            "time": "81h 6m",
+            "absent": 1
+        },
+        "Hariom": {
+            "time": "41h 50m",
+            "absent": 5
+        },
+        "Saurabh": {
+            "time": "62h 1m",
+            "absent": 1
+        },
+        "Vikki": {
+            "time": "50h 18m",
+            "absent": 3
+        },
+        "Rohit": {
+            "time": "10h 42m",
+            "absent": 7
+        },
+        "Jyoti Rawat": {
+            "time": "0h 0m",
+            "absent": 10
+        },
+        "Mamta Bath": {
+            "time": "0h 27m",
+            "absent": 6
+        },
+        "Madhu": {
+            "time": "0h 0m",
+            "absent": 9
+        }
+    }
+};
+
+                const container = document.getElementById('grid-container');
+                let html = '<table><thead><tr><th>Employee</th>';
+                
+                // Render Headers (Dates)
+                data.dates.forEach(dateStr => {
+                    const date = new Date(dateStr);
+                    const day = date.getDate();
+                    const weekday = date.toLocaleDateString('en-US', { weekday: 'short' });
+                    html += `<th>${day}<br><span style="font-size: 0.6rem; opacity: 0.6;">${weekday}</span></th>`;
+                });
+                html += '<th class="total-col">Monthly Total</th></tr></thead><tbody>';
+
+                // Render Rows (Employees)
+                for (const [name, records] of Object.entries(data.employees)) {
+                    html += `<tr><td>${name}</td>`;
+                    data.dates.forEach(date => {
+                        const record = records[date];
+                        
+                        if (record.type === 'times') {
+                            html += `
+                                <td>
+                                    <div class="cell-content">
+                                        <span class="time-label">IN: ${record.in}</span>
+                                        <span class="time-label">OUT: ${record.out}</span>
+                                        <span class="duration">${record.duration}</span>
+                                    </div>
+                                </td>`;
+                        } else {
+                            // Status type (P, ABSENT, SUNDAY, 1/2)
+                            const isAbsent = record.value === 'ABSENT' || record.value === '-' || record.value === '';
+                            const cellClass = isAbsent ? 'status-absent' : 'status-manual';
+                            const displayValue = isAbsent ? 'ABSENT' : record.value;
+                            
+                            html += `
+                                <td class="${isAbsent ? 'status-absent' : ''}">
+                                    <div class="cell-content ${cellClass}">${displayValue}</div>
+                                </td>`;
+                        }
+                    });
+                    
+                    // Monthly total and Absent Count
+                    html += `
+                        <td class="total-col">
+                            <div>${data.monthly_totals[name].time}</div>
+                            <div style="font-size: 0.75rem; color: var(--danger); font-weight: 500; margin-top: 4px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.05);">
+                                ${data.monthly_totals[name].absent} Days Absent
+                            </div>
+                        </td></tr>`;
+                }
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+    </script>
+</body>
+</html>
